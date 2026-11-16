@@ -6,8 +6,9 @@ function setTokenCookie(res: Response, token: string) {
 	res.cookie('stofbt', token, {
 		signed: true,
 		maxAge: AUTH_TTL,
-		httpOnly: true, // Highly recommended for security
-		secure: process.env.ENV === 'production' // Ensures it's only sent over HTTPS
+		// these disabled for LAN
+		// httpOnly: true, // Highly recommended for security
+		// secure: process.env.ENV === 'production' // Ensures it's only sent over HTTPS
 	});
 }
 
