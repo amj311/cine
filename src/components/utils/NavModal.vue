@@ -15,6 +15,7 @@ const { closeable = true } = defineProps<{
 	width?: string;
 	height?: string;
 	closeable?: boolean,
+	class?: any,
 }>();
 
 defineExpose({
@@ -39,6 +40,7 @@ defineExpose({
 					:modal="true"
 					:style="{ width: width || '30rem', height: height || undefined }"
 					:closable="closeable"
+					:class="class"
 				>
 					<slot></slot>
 					<template #closebutton>
