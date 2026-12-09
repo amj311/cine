@@ -11,9 +11,6 @@ const props = defineProps<{
 }>();
 
 const libraryItem = toRef(props, 'libraryItem');
-function posterUrl(item: any, metadata: any): string | undefined {
-	return item.poster || item.cover_thumb || metadata?.poster_thumb || undefined;
-}
 
 function title(item: any): string {
 	if (item.surprise) return item.surprise.title || 'Surprise!';
@@ -21,7 +18,7 @@ function title(item: any): string {
 }
 
 function subtitle(item: any): string {
-	if (item.surprise) return item.surprise.title || 'Coming soon';
+	if (item.surprise) return 'Coming soon';
 	if (item.year) return item.year;
 	if (item.artist) return item.artist;
 	if (item.author) return item.author;
@@ -36,7 +33,7 @@ function subtitle(item: any): string {
 			<div
 				class="theater-frame"
 				role="button"
-				tabindex="0"
+				:tabindex="libraryItem.surprise ? undefined : 0"
 				:aria-label="title(libraryItem)"
 				@click="() => !libraryItem.surprise && useQueryPathStore().goTo(libraryItem.relativePath)"
 				@keydown.enter.prevent="() => !libraryItem.surprise && useQueryPathStore().goTo(libraryItem.relativePath)"
@@ -109,7 +106,7 @@ function subtitle(item: any): string {
 	.frame-border {
 		position: relative;
 		width: 100%;
-		aspect-ratio: 2.09 / 3;
+		aspect-ratio: 2.2 / 3;
 		background: linear-gradient(145deg, #3a3a3a, #1a1a1a, #3a3a3a);
 		border-radius: 4px;
 		padding: 10px;

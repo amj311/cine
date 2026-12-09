@@ -118,7 +118,7 @@ const showCustomBackgrounds = computed(() => {
 		background-position: center 75%;
 		background-repeat: no-repeat;
 		background-image: url(@/assets/bg.jpg);
-		filter: blur(50px);
+		filter: blur(50px) opacity(0.4);
 		z-index: -1;
 		transition: all 600ms;
 	}

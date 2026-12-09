@@ -184,11 +184,11 @@ function activate() {
 		:class="{ revealed: revealedSurprise }"
 	>
 		<div class="flex flex-column align-items-center gap-4 pt-3">
-			<div class="gift-wrapper square w-full relative" style="max-height: calc(100vh - 20rem);">
+			<div class="gift-wrapper square w-full relative" style="max-height: calc(100vh - 25rem);">
 				<div
 					class="surprise-image flex-grow-1 w-full square"
 					:class="{ 'stretch-bounce': canRevealSurprise && !revealedSurprise }"
-					style="max-height: calc(100vh - 20rem);"
+					style="max-height: calc(100vh - 25rem);"
 					tabindex="0"
 					@click="showPinInput = true"
 				/>
