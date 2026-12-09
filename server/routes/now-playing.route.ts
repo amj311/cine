@@ -17,8 +17,8 @@ route.get('/', async (req, res) => {
 		if (profile.mode !== 'theater' || !profile.nowPlayingConfig) {
 			return res.json({ titles: [], date: '' });
 		}
-		const { titles, date } = await NowPlayingService.getTodayTitles(profile.nowPlayingConfig);
-		res.json({ titles, date });
+		const { titles, date, surprise } = await NowPlayingService.getTodayTitles(profile.nowPlayingConfig);
+		res.json({ titles, date, surprise });
 	} catch (e) {
 		console.error(e);
 		res.sendStatus(500);

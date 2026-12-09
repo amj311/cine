@@ -275,8 +275,7 @@ type LibraryStrat = Join<LibraryItemStratBase, Stratified<
 >>
 
 type LibraryItemStrat = MovieCinemaStrat | SeriesCinemaStrat | AlbumStrat | AudiobookStrat | CollectionStrat | FolderStrat | LibraryStrat;
-
-
+export type LibraryItem = Full<LibraryItemStrat>;
 
 
 type GalleryFileData = ContentFileBase & {

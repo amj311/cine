@@ -32,7 +32,7 @@ export class NowPlayingService {
 		return { sources, date: dateString };
 	}
 
-	public static async getTodayTitles(config: NowPlayingConfig): Promise<{ titles: any[]; date: string }> {
+	public static async getTodayTitles(config: NowPlayingConfig): Promise<{ titles: any[]; date: string, surprise?: any }> {
 		const { sources, date: dateString } = NowPlayingService.getTodaySources(config);
 
 		if (!sources.length) {
@@ -40,19 +40,24 @@ export class NowPlayingService {
 		}
 
 		const allTitles: any[] = [];
+		const surprises: any[] = [];
+
 		for (const source of sources) {
 			const resolvedPath = DirectoryService.confirmPath(source.directory);
 			if (!resolvedPath) continue;
 
 			const { items } = await LibraryService.getFlatTree(resolvedPath);
 			let titleItems = items
-				.filter((item) => item.libraryTier === 'title')
+				.filter((item: any) => item.libraryTier === 'title')
 				.sort((a, b) => a.relativePath.localeCompare(b.relativePath));
 
+			surprises.push(...titleItems.filter((item: any) => item.surprise));
+
+			titleItems = titleItems.filter((item: any) => !item.surprise);
 			if (source.filter === 'movie') {
 				titleItems = titleItems.filter((item: any) => item.cinemaType === 'movie');
 			}
- else if (source.filter === 'series') {
+ 			else if (source.filter === 'series') {
 				titleItems = titleItems.filter((item: any) => item.cinemaType === 'series');
 			}
 
@@ -61,7 +66,10 @@ export class NowPlayingService {
 			allTitles.push(...shuffled.slice(0, source.count));
 		}
 
-		return { titles: allTitles, date: dateString };
+		// include a random surprise if any as well
+		const surprise = surprises.length ? surprises.at(Math.floor(Math.random() * surprises.length)) : null;
+
+		return { titles: allTitles, date: dateString, surprise };
 	}
 }
 

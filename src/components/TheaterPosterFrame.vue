@@ -3,6 +3,8 @@ import { toRef } from 'vue';
 import { useApiStore } from '@/stores/api.store';
 import { useQueryPathStore } from '@/stores/queryPath.store';
 import MetadataLoader from './MetadataLoader.vue';
+import LibraryItemCard from './LibraryItemCard.vue';
+import MediaCard from './MediaCard.vue';
 
 const props = defineProps<{
 	libraryItem: any;
@@ -14,10 +16,12 @@ function posterUrl(item: any, metadata: any): string | undefined {
 }
 
 function title(item: any): string {
+	if (item.surprise) return item.surprise.title || 'Surprise!';
 	return item.name || item.title || '';
 }
 
 function subtitle(item: any): string {
+	if (item.surprise) return item.surprise.title || 'Coming soon';
 	if (item.year) return item.year;
 	if (item.artist) return item.artist;
 	if (item.author) return item.author;
@@ -34,9 +38,9 @@ function subtitle(item: any): string {
 				role="button"
 				tabindex="0"
 				:aria-label="title(libraryItem)"
-				@click="useQueryPathStore().goTo(libraryItem.relativePath)"
-				@keydown.enter.prevent="useQueryPathStore().goTo(libraryItem.relativePath)"
-				@keydown.space.prevent="useQueryPathStore().goTo(libraryItem.relativePath)"
+				@click="() => !libraryItem.surprise && useQueryPathStore().goTo(libraryItem.relativePath)"
+				@keydown.enter.prevent="() => !libraryItem.surprise && useQueryPathStore().goTo(libraryItem.relativePath)"
+				@keydown.space.prevent="() => !libraryItem.surprise && useQueryPathStore().goTo(libraryItem.relativePath)"
 			>
 				<div class="frame-border">
 					<!-- Corner bolts -->
@@ -46,7 +50,7 @@ function subtitle(item: any): string {
 					<div class="bolt br" />
 
 					<div class="frame-inner">
-						<img
+						<!-- <img
 							v-if="posterUrl(libraryItem, metadata)"
 							:src="useApiStore().resolve(posterUrl(libraryItem, metadata)!)"
 							class="poster-img"
@@ -54,7 +58,15 @@ function subtitle(item: any): string {
 						/>
 						<div v-else class="poster-fallback">
 							<span class="fallback-icon">🎞️</span>
-						</div>
+						</div> -->
+						<MediaCard
+							:imageUrl="libraryItem.poster || metadata?.poster_thumb"
+							:aspectRatio="'tall'"
+							:action="() => useQueryPathStore().goTo(libraryItem.relativePath)"
+							:surprise="libraryItem.surprise"
+						>
+							<template #fallbackIcon>🎞️</template>
+						</MediaCard>
 						<div class="backlight" />
 					</div>
 				</div>
@@ -97,7 +109,7 @@ function subtitle(item: any): string {
 	.frame-border {
 		position: relative;
 		width: 100%;
-		aspect-ratio: 2 / 3;
+		aspect-ratio: 2.09 / 3;
 		background: linear-gradient(145deg, #3a3a3a, #1a1a1a, #3a3a3a);
 		border-radius: 4px;
 		padding: 10px;

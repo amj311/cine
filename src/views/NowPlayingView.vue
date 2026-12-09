@@ -7,6 +7,7 @@ import Scroll from '@/components/Scroll.vue';
 import { useProfileStore } from '@/stores/profile.store';
 
 const titles = ref<any[]>([]);
+const surprise = ref<any>();
 const date = ref('');
 const loading = ref(false);
 const notConfigured = ref(false);
@@ -21,6 +22,7 @@ async function loadTitles() {
 		}
 		const { data } = await useApiStore().api.get('/now-playing', { params: { profileId } });
 		titles.value = data.titles ?? [];
+		surprise.value = data.surprise;
 		date.value = data.date ?? '';
 		notConfigured.value = titles.value.length === 0;
 	} catch (e) {
@@ -59,6 +61,13 @@ onBeforeMount(() => {
 						:class="item.type"
 					>
 						<TheaterPosterFrame :libraryItem="item" />
+					</div>
+
+					<div
+						v-if="surprise"
+						class="now-playing-card-wrapper"
+					>
+						<TheaterPosterFrame :libraryItem="surprise" />
 					</div>
 				</div>
 			</div>
@@ -107,11 +116,6 @@ onBeforeMount(() => {
 		width: var(--baseWidth);
 		min-width: var(--baseWidth);
 		max-width: var(--baseWidth);
-
-		&.album,
-		&.audiobook {
-			--baseWidth: min(12rem, 35vw);
-		}
 	}
 }
 </style>
