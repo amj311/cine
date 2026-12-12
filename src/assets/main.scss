@@ -3,6 +3,14 @@
 @use "sass:color";
 @import 'material-symbols';
 
+/* Safe area insets for edge-to-edge displays (Android 10+, iOS 11+) */
+:root {
+  --safe-area-inset-top: env(safe-area-inset-top, 0px);
+  --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-area-inset-left: env(safe-area-inset-left, 0px);
+  --safe-area-inset-right: env(safe-area-inset-right, 0px);
+}
+
 :root {
 	font-size: 14px;
 }

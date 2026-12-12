@@ -15,6 +15,7 @@ export type Host = {
 export const useApiStore = defineStore('Api', () => {
 	const standardHosts: Array<Host> = [
 		...(window.location.href.includes(':5') ? [{ hostname: 'Local', baseUrl: "http://localhost:5000", appUrl: "http://localhost:5173" }] : []),
+		...(import.meta.env.VITE_DEV_HOST_URL ? [{ hostname: 'Dev', baseUrl: import.meta.env.VITE_DEV_HOST_URL, appUrl: import.meta.env.VITE_DEV_HOST_URL }] : []),
 		{ hostname: 'Remote', baseUrl: import.meta.env.VITE_REMOTE_HOST_URL },
 		{ hostname: 'LAN', baseUrl: import.meta.env.VITE_LAN_HOST_URL },
 	];

@@ -183,6 +183,7 @@ function activate() {
 		class="surprise-modal"
 		:class="{ revealed: revealedSurprise }"
 	>
+		<Button v-if="!revealedSurprise" size="large" text severity="secondary" icon="pi pi-times" rounded @click="surpriseModal?.close" data-focus-priority="1" class="absolute top-0 right-0 m-3" />
 		<div class="flex flex-column align-items-center gap-4 pt-3">
 			<div class="gift-wrapper square w-full relative" style="max-height: calc(100vh - 25rem);">
 				<div
@@ -200,12 +201,11 @@ function activate() {
 			<template v-if="!revealedSurprise">
 				<h2 class="">{{ surprise?.title || 'Surprise!' }}</h2>
 				
-				<Button v-if="canRevealSurprise" label="OPEN NOW!" severity="secondary" size="large" @click="revealSurprise" />
+				<Button v-if="canRevealSurprise" label="OPEN NOW!" data-focus-priority="2" severity="secondary" size="large" @click="revealSurprise" />
 				<div v-else class="flex-col-center gap-2">
 					<div>This media will open in...</div>
 					<div class="text-5xl"><Countdown :endMs="new Date(surprise!.until).getTime()" /></div>
 				</div>
-				<Button text severity="secondary" label="Come back later" @click="surpriseModal?.close" data-focus-priority="1" />
 			</template>
 		</div>
 	</NavModal>

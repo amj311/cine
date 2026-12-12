@@ -164,6 +164,9 @@ const showNavbar = computed(() => {
 	flex-direction: column;
 	height: 100%;
 
+	padding-top: var(--safe-area-inset-top);
+	padding-bottom: var(--safe-area-inset-bottom);
+
 	.body-wrapper {
 		flex-grow: 1;
 		min-height: 0;

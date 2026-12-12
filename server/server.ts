@@ -35,23 +35,23 @@ const allowedOrigins = (process.env.CORS_ALLOWED_ORIGINS || '')
 	.map((origin) => origin.trim())
 	.filter(Boolean);
 
-const corsOptions: cors.CorsOptions = {
-	origin: (origin: string, callback: any) => {
-		// console.log(origin, allowedOrigins)
-		// Allow non-browser clients or same-origin requests (no Origin header)
-		if (!origin) {
-			return callback(null, true);
-		}
+// const corsOptions: cors.CorsOptions = {
+// 	origin: (origin: string, callback: any) => {
+// 		console.log(origin, allowedOrigins)
+// 		// Allow non-browser clients or same-origin requests (no Origin header)
+// 		if (!origin) {
+// 			return callback(null, true);
+// 		}
 
-		// If no allowlist is configured, reflect the request origin
-		if (allowedOrigins.length === 0) {
-			return callback(null, true);
-		}
+// 		// If no allowlist is configured, reflect the request origin
+// 		if (allowedOrigins.length === 0) {
+// 			return callback(null, true);
+// 		}
 
-		return callback(null, allowedOrigins.some(o => origin.includes(o)));
-	},
-	credentials: true,
-};
+// 		return callback(null, allowedOrigins.some(o => origin.includes(o)));
+// 	},
+// 	credentials: true,
+// };
 
 // Safe response helper to prevent double responses
 function safeRes(res: Response) {
@@ -74,10 +74,23 @@ const safeResponse = {
 	}
 };
 
-app.use(cors(corsOptions));
+// app.use(cors(corsOptions));
 app.use(json());
 app.use(urlencoded({ extended: false }));
 app.use(cookieParser(process.env.COOKIE_SECRET));
+
+app.use((req, res, next) => {
+	// console.log("hi")
+	console.log("ORIGIN TEST", req.headers.origin, req.protocol, req.hostname, allowedOrigins)
+	if (allowedOrigins.some(h => req.headers.origin?.startsWith(h))) {
+		res.header('Access-Control-Allow-Origin', req.headers.origin)
+		res.header('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS')
+		res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization')
+		res.header('Access-Control-Allow-Credentials', 'true')
+		if (req.method === 'OPTIONS') return res.sendStatus(204)
+	}
+  next()
+})
 
 // Request logging middleware
 // app.use((req: any, res: any, next: any) => {
