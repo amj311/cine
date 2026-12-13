@@ -88,7 +88,8 @@ export const SessionService = {
 	/** Middleware to check if the request has a valid Firebase user session */
 	async sessionAuthMiddleware(req: Request & { signedCookies: any }, res: Response, next: NextFunction) {
 		try {
-			const stofbt = req.signedCookies?.stofbt;
+			const stofbt = req.signedCookies?.stofbt
+			console.log("Checking for cookie", stofbt);
 			if (!stofbt) {
 				return res.status(401).send();
 			}
@@ -116,6 +117,7 @@ export const SessionService = {
 	},
 
 	async loginOwnerUser(emailHash: string, passHash: string) {
+		console.log("LOGGING IN OWNER USER!")
 		if (emailHash === SHA256(ownerEmail) && passHash === SHA256(process.env.VITE_OWNER_PASS)) {
 			const newToken = SHA256(emailHash + Date.now());
 			await saveNewToken(newToken, ownerEmail);

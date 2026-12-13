@@ -3,6 +3,7 @@ import { AUTH_TTL, SessionService } from '../services/SessionService';
 const route = express.Router({ mergeParams: true });
 
 function setTokenCookie(res: Response, token: string) {
+	console.log("setting token cookie!!!")
 	res.cookie('stofbt', token, {
 		signed: true,
 		maxAge: AUTH_TTL,
@@ -22,7 +23,7 @@ route.post('', async (req, res) => {
 		return res.status(401).send();
 	}
 	setTokenCookie(res, token);
-	res.send();
+	res.send({ token: res.signedCookies?.stofbt });
 })
 
 route.post('/signout', async (req, res) => {

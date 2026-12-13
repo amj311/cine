@@ -17,6 +17,16 @@ const props = defineProps<{
 const modal = ref<InstanceType<typeof NavModal>>();
 const localSettings = computed(() => useSettingsStore().localSettings);
 
+function updateIsTv(value: boolean) {
+	localSettings.value.is_tv = value;
+	localSettings.value.is_tv_manual = true;
+}
+
+function updateTvNavigation(value: boolean) {
+	localSettings.value.tv_nav = value;
+	localSettings.value.tv_nav_manual = true;
+}
+
 defineExpose({
 	open: () => modal.value?.open(),
 })
@@ -57,13 +67,13 @@ async function clearLibraryCache() {
 		>
 			<label>This is a TV</label>
 			<div>
-				<ToggleSwitch v-model="localSettings.is_tv" />
+				<ToggleSwitch :modelValue="localSettings.is_tv" @update:modelValue="updateIsTv" />
 			</div>
 
 			<div class="grid-row" :disabled="!localSettings.is_tv">
 				<label>Use experimental navigation</label>
 				<div>
-					<ToggleSwitch v-model="localSettings.tv_nav" />
+					<ToggleSwitch :modelValue="localSettings.tv_nav" @update:modelValue="updateTvNavigation" />
 				</div>
 			</div>
 

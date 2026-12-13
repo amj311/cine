@@ -187,36 +187,39 @@ export const useScreenStore = defineStore('Screen', () => {
 	async function handleKeyDown(event) {
 		stopScreenEdgeScroll();
 		lastKeyDown.value = event.key;
-		if (event.key === 'Enter' || event.key === ' ') {
+		const selectKeyCodes = [13, 23, 32, 66];
+		if (['Enter', ' ', 'Select', 'DPAD_CENTER'].includes(event.key) || selectKeyCodes.includes(event.keyCode)) {
 			captureClick(event);
 			return;
 		}
 
 		FOCUS_COOLDOWN = 100;
-		let direction = '';
-
-		switch (event.key) {
-			case 'ArrowUp':
-				direction = 'up';
-				break;
-			case 'ArrowDown':
-				direction = 'down';
-				break;
-			case 'ArrowLeft':
-				direction = 'left';
-				break;
-			case 'Tab':
-			case 'ArrowRight':
-				direction = 'right';
-				break;
-			default:
-				break;
-		}
-		if (direction === '') {
+		const directionByKey: Record<string, Direction> = {
+			ArrowUp: 'up',
+			DPAD_UP: 'up',
+			ArrowDown: 'down',
+			DPAD_DOWN: 'down',
+			ArrowLeft: 'left',
+			DPAD_LEFT: 'left',
+			ArrowRight: 'right',
+			DPAD_RIGHT: 'right',
+		};
+		const directionByKeyCode: Record<number, Direction> = {
+			19: 'up',
+			20: 'down',
+			21: 'left',
+			22: 'right',
+			37: 'left',
+			38: 'up',
+			39: 'right',
+			40: 'down',
+		};
+		const direction = directionByKey[event.key] || directionByKeyCode[event.keyCode];
+		if (!direction) {
 			return;
 		}
 		event.preventDefault();
-		await moveFocus(direction as Direction);
+		await moveFocus(direction);
 	}
 
 	type ScrollElement = HTMLElement;
@@ -432,6 +435,8 @@ export const useScreenStore = defineStore('Screen', () => {
 		// Check if the last focused element is still in the focus targets
 		if (lastFocusedEl.value && !focusTargets.has(lastFocusedEl.value)) {
 			findFocus();
+		} else if (!lastFocusedEl.value && tvNavEnabled.value && focusTargets.size) {
+			findFocus();
 		}
 	}
 
@@ -569,6 +574,10 @@ export const useScreenStore = defineStore('Screen', () => {
 
 	let clickCapture = document.createElement('div');
 	function engageTvMode() {
+		if (tvNavEnabled.value) {
+			return;
+		}
+
 		console.log("Engaging TV nav mode...")
 		tvNavEnabled.value = true;
 
@@ -599,6 +608,10 @@ export const useScreenStore = defineStore('Screen', () => {
 		console.log("TV nav enabled.")
 	}
 	function disengageTvMode() {
+		if (!tvNavEnabled.value) {
+			return;
+		}
+
 		setFocus(null);
 		clickCapture.remove();
 		window.removeEventListener('mousemove', handleMouseMove);

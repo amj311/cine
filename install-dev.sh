@@ -9,7 +9,7 @@ cd "$ROOT_DIR"
 
 echo "🚀 Starting Android Deployment..."
 
-# Set the API base URL for the Android build
+# Set the development server URL for the Android build
 # Override DEV_BASE_URL before running this script to point at a different server
 # If not set, auto-detect the local WiFi IP (en0 on macOS)
 if [ -z "$DEV_BASE_URL" ]; then
@@ -18,9 +18,9 @@ if [ -z "$DEV_BASE_URL" ]; then
         echo "❌ Error: Could not detect local WiFi IP (en0). Set DEV_BASE_URL manually." >&2
         exit 1
     fi
-	export DEV_BASE_URL="http://${LOCAL_IP}:5000/api"
+	export DEV_BASE_URL="http://${LOCAL_IP}:5000"
 fi
-echo "🌐 API Base URL: $DEV_BASE_URL"
+echo "🌐 Dev server URL: $DEV_BASE_URL"
 
 # Vite only recognizes env vars prefixed with VITE_
 export VITE_DEV_HOST_URL="$DEV_BASE_URL"
@@ -56,16 +56,16 @@ npx cap sync android
 # We use 'cd android' to run the gradle wrapper directly
 echo "🛠️  Building localDev APK via Gradle..."
 cd android
-./gradlew assembleDebug "-PDEV_BASE_URL=$DEV_BASE_URL"
+./gradlew assembleLocalDevDebug "-PDEV_BASE_URL=$DEV_BASE_URL"
 cd ..
 
 # 5. Install the generated APK via ADB
 echo "📲 Installing localDev APK to device via ADB..."
 # The default path for the localDev debug APK
-APK_PATH="android/app/build/outputs/apk/debug/app-debug.apk"
+APK_PATH="android/app/build/outputs/apk/localDev/debug/app-localDev-debug.apk"
 
 if [ -f "$APK_PATH" ]; then
-    adb -s emulator-5554 install -r "$APK_PATH"
+    adb install -r "$APK_PATH"
     echo "✅ Deployment Successful!"
 else
     echo "❌ Error: APK not found at $APK_PATH"

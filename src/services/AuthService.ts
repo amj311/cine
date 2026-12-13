@@ -2,6 +2,7 @@ import SHA256 from '@/utils/SHA256';
 import { useApiStore } from '@/stores/api.store';
 import { initializeApp } from 'firebase/app';
 import { getAuth, onAuthStateChanged, signOut, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail, signInWithEmailAndPassword } from 'firebase/auth';
+import { storeAuthToken, clearAuthToken } from '@/utils/capacitorCookies';
 // import { useUserStore } from '@/stores/user.store';
 
 const firebaseConfig = {
@@ -98,14 +99,16 @@ export const AuthService = {
 
 	async signInWithEmail(email, password, skipServerAuth = false) {
 		try {
+			let cookie = '';
 			// first try direct login
 			if (!skipServerAuth) {
 				try {
 					// authenticate with server directly for LAN setup
-					await useApiStore().api.post('/auth', {
+					const res = await useApiStore().api.post('/auth', {
 						emailHash: SHA256(email),
 						passHash: SHA256(password),
 					});
+					console.log(res.headers.coo)
 					await this.restoreActiveSession();
 					return;
 				}
@@ -117,7 +120,7 @@ export const AuthService = {
 			const userCredential = await signInWithEmailAndPassword(auth, email, password);
 
 			// authenticate with server with fb token
-			await useApiStore().api.post('/auth', {}, {
+			const res = await useApiStore().api.post('/auth', {}, {
 				headers: {
 					Authorization: await this.getToken(),
 				}
@@ -129,6 +132,7 @@ export const AuthService = {
 				isFb: true,
 			});
 			this.pauseAuthListeners = false;
+
 			this.onFbAuthChange(this.authUser);
 		} catch (error: any) {
 			console.error('signInWithEmail error', error)
