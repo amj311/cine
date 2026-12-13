@@ -126,7 +126,7 @@ const activeProfileName = computed(() => profileStore.activeProfile?.name ?? 'De
 						class="text-ellipsis"
 					>
 						{{ item.label }}
-					</button>
+					</Button>
 				</template>
 			</div>
 

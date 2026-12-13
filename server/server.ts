@@ -58,6 +58,17 @@ const safeResponse = {
 
 app.use(cors({
 	origin: (origin, callback) => {
+		// console.log(origin, allowedOrigins)
+		// Allow non-browser clients or same-origin requests (no Origin header)
+		if (!origin) {
+			return callback(null, true);
+		}
+
+		// If no allowlist is configured, reflect the request origin
+		if (allowedOrigins.length === 0) {
+			return callback(null, true);
+		}
+
 		callback(null, Boolean(origin && allowedOrigins.includes(origin)));
 	},
 	credentials: true,

@@ -203,8 +203,6 @@ watch(() => useApiStore().resolve(props.libraryItem?.cover), loadImage, { immedi
 			</div>
 		</div>
 	</div>
-
-	<LibraryItemActions ref="libraryItemActions" :libraryItem="libraryItem" />
 </template>
 
 <style

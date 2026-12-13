@@ -2,8 +2,6 @@ import SHA256 from '@/utils/SHA256';
 import { useApiStore } from '@/stores/api.store';
 import { initializeApp } from 'firebase/app';
 import { getAuth, onAuthStateChanged, signOut, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail, signInWithEmailAndPassword } from 'firebase/auth';
-import { storeAuthToken, clearAuthToken } from '@/utils/capacitorCookies';
-// import { useUserStore } from '@/stores/user.store';
 
 const firebaseConfig = {
 	apiKey: import.meta.env.VITE_FB_API_KEY,
@@ -99,7 +97,6 @@ export const AuthService = {
 
 	async signInWithEmail(email, password, skipServerAuth = false) {
 		try {
-			let cookie = '';
 			// first try direct login
 			if (!skipServerAuth) {
 				try {
@@ -108,7 +105,6 @@ export const AuthService = {
 						emailHash: SHA256(email),
 						passHash: SHA256(password),
 					});
-					console.log(res.headers.coo)
 					await this.restoreActiveSession();
 					return;
 				}
