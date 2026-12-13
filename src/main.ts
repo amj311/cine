@@ -55,6 +55,18 @@ app.use(PrimeVue, {
 app.use(ConfirmationService);
 app.use(ToastService);
 
+
+import { App as CapacitorApp } from '@capacitor/app'
+import { useRouter } from 'vue-router';
+
+CapacitorApp.addListener('backButton', () => {
+  if (window.history.state?.back) {
+    useRouter().back();
+  } else {
+    CapacitorApp.exitApp();
+  }
+})
+
 app.mount('#app')
 
 
