@@ -11,11 +11,11 @@ const router = useRouter();
 
 
 onMounted(() => {
-	useBackgroundStore().setPosterUrl('/public/gallery.png', { shape: 'square'});
+	useBackgroundStore().setPoster('/public/gallery.png', { shape: 'square'});
 })
 
 onBeforeUnmount(() => {
-	useBackgroundStore().clearPosterUrl();
+	useBackgroundStore().clearPoster();
 });
 
 const loggingIn = ref(false);

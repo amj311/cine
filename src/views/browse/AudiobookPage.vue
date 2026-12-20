@@ -38,14 +38,12 @@ const backgroundStore = useBackgroundStore();
 const currentProgress = ref<WatchProgress>(props.libraryItem.watchProgress || { relativePath: props.libraryItem.relativePath, bookmarks: [] });
 
 onBeforeMount(() => {
-	backgroundStore.setBackgroundUrl(props.libraryItem.cover_thumb);
-	backgroundStore.setPosterUrl(props.libraryItem.cover_thumb, { shape: 'square' });
+	backgroundStore.setPoster(props.libraryItem.cover_thumb, { shape: 'square' });
 	computeBookmarks();
 })
 
 onBeforeUnmount(() => {
-	backgroundStore.clearBackgroundUrl();
-	backgroundStore.clearPosterUrl();
+	backgroundStore.clearPoster();
 });
 
 function formatRuntime(seconds: number) {

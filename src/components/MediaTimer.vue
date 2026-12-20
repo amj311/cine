@@ -8,6 +8,8 @@ import DurationInput from './utils/DurationInput.vue';
 import { msToTimestamp } from '@/utils/miscUtils';
 import ToggleSwitch from '@/components/utils/ToggleSwitch.vue';
 import { getQrUrl } from '@/utils/qr';
+import MediaTimerTally from './MediaTimerTally.vue';
+import { useScreenStore } from '@/stores/screen.store.js';
 
 const { mediaEl, inPlayer = false } = defineProps<{
 	mediaEl?: HTMLMediaElement;
@@ -18,20 +20,24 @@ const loading = ref(true);
 
 const timerState = ref({
 	running: false,
-	timeLeft_ms: 1,
-	totalTime_ms: 1,
 	config: {
 		maxTime_ms: 0,
 		startTime_ms: 1,
 		tapValue_ms: 0,
-	}
+	},
+	tallies: [{
+		id: 'default',
+		name: '',
+		timeLeft_ms: 1,
+		totalTime_ms: 1,
+	}]
 });
 
 async function fetchTimerState() {
 	const { data } = await useApiStore().api.get('/timer');
 	timerState.value = data.data;
 
-	if (timerState.value.timeLeft_ms <= 0) {
+	if (timerState.value.tallies.some(t => t.timeLeft_ms <= 0)) {
 		// paused by time, NOT media
 		pausedByMedia.value = false;
 		await mediaEl?.pause();
@@ -52,7 +58,7 @@ async function pauseTimerOnly() {
 }
 
 /** 1 Second Total time is used to indicate the timer in a neutral state */
-const hasRun = computed(() => timerState.value.totalTime_ms !== 1);
+const hasRun = computed(() => timerState.value.tallies.some(t => t.totalTime_ms !== 1));
 
 async function start() {
 	const { data } = await useApiStore().api.put('/timer/start', { timeLeft_ms: timerState.value.config.startTime_ms });
@@ -75,10 +81,28 @@ async function unpause(timeLeft_ms?: number) {
 	mediaEl?.play();
 }
 
-async function addTime() {
-	const { data } = await useApiStore().api.put('/timer/add');
+async function addTime(id?: string) {
+	const { data } = await useApiStore().api.put('/timer/add/'+id);
 	timerState.value = data.data;
 	mediaEl?.play();
+}
+
+
+async function addTally() {
+	const tallies = timerState.value.tallies.concat({
+		id: String(Math.random() * 100000),
+		name: '',
+		timeLeft_ms: timerState.value.config.startTime_ms,
+		totalTime_ms: timerState.value.config.startTime_ms,
+	});
+	const { data } = await useApiStore().api.put('/timer/tallies/', tallies);
+	timerState.value = data.data;
+}
+
+async function removeTally() {
+	const tallies = timerState.value.tallies.slice(0, timerState.value.tallies.length - 1);
+	const { data } = await useApiStore().api.put('/timer/tallies/', tallies);
+	timerState.value = data.data;
 }
 
 let interval = null as any;
@@ -155,10 +179,10 @@ const status = computed(() => {
 	if (!hasRun.value) {	
 		return 'unstarted';
 	}
-	if (!timerState.value.running && timerState.value.timeLeft_ms) {
+	if (!timerState.value.running && timerState.value.tallies.some(t => t.timeLeft_ms)) {
 		return 'paused';
 	}
-	if (!timerState.value.timeLeft_ms) {
+	if (!timerState.value.tallies.some(t => t.timeLeft_ms)) {
 		return 'ended';
 	}
 	else {
@@ -166,7 +190,7 @@ const status = computed(() => {
 	}
 });
 
-async function handleClick() {
+async function handleClick(tally?: { id: string }) {
 	if (inPlayer && !mouseIn.value) {
 		return;
 	}
@@ -187,7 +211,7 @@ async function handleClick() {
 
 		case 'ended':
 		case 'running':
-			await addTime();
+			await addTime(tally?.id);
 			break;
 	
 		default:
@@ -195,103 +219,35 @@ async function handleClick() {
 	}
 }
 
-const timerColor = computed(() => {
-	if (!hasRun.value) {
-		return '#ffffff';
-	}
-	return timerState.value.timeLeft_ms < (timerState.value.totalTime_ms/4) ? 'red' : '#ffffff'
-});
-const remainingRatio = computed(() => {
-	if (loading.value) {
-		return 0;
-	}
-	if (!timerState.value.timeLeft_ms) {
-		// Show a full red circle when. no time is left
-		return 1;
-	}
-	return (timerState.value.timeLeft_ms / timerState.value.totalTime_ms)
-})
-
 const strokeWidth = computed(() => inPlayer ? 25 : 10);
 
 
 const showPhoneQR = ref(false);
 const remoteUrl = computed(() => location.origin + '/remote');
 const qrUrl = computed(() => getQrUrl(remoteUrl.value))
+
+
+const showSettings = ref(false);
+
 </script>
 
 <template>
 	<div class="media-timer" ref="timerRef" :class="{ inPlayer, mouseIn }">
-		<Button class="svg-wrapper"
-			text
-			:class="{ active: buttonActive }"
-			@click="handleClick"
-		>
-			<svg viewBox="0 0 200 200"
-				preserve-aspect-ratio
+		<div class="tallies-wrapper mb-4">
+			<div
+				v-for="tally in timerState.tallies"
+				:style="{ maxWidth: useScreenStore().isSkinnyScreen ? '40vw' : '' }"
 			>
-				<circle cx="100"
-					cy="100"
-					r="80"
-					fill="#00000088"
-					stroke-width="10" />
-				<circle cx="100"
-					cy="100"
-					r="80"
-					fill="none"
-					:stroke="timerColor"
-					:stroke-width="strokeWidth"
-					:stroke-dasharray="2 * Math.PI * 80"
-					:stroke-dashoffset="2 * Math.PI * 80 * (1 - remainingRatio)"
-					transform="rotate(-90 100 100)" />
-				<text
-					v-if="!inPlayer"
-					x="50%"
-					y="51%"
-					dominant-baseline="middle"
-					text-anchor="middle"
-					font-size="24"
-					fill="var(--color-heading)"
-				>
-					<template v-if="loading"></template>
-					<template v-else-if="status === 'unstarted'">Start</template>
-					<template v-else-if="status === 'paused'">Continue</template>
-					<template v-else-if="status === 'ended'">+ Add Time</template>
-				</text>
-				<g v-if="!inPlayer && status === 'running'">
-					<text
-						x="50%"
-						y="50%"
-						dominant-baseline="middle"
-						text-anchor="middle"
-						font-size="28"
-						fill="var(--color-heading)"
-					>
-						{{ msToTimestamp(timerState.timeLeft_ms, true) }}
-					</text>
-					<text
-						x="50%"
-						y="65%"
-						dominant-baseline="middle"
-						text-anchor="middle"
-						font-size="12"
-						fill="var(--color-heading)"
-					>
-						+ Add Time
-					</text>
-				</g>
-			</svg>
-			<!-- Small svg icons for player -->
-			<!-- Can't display these icons in the svg -->
-			<div class="absolute top-50 left-50" style="translate: -50% -50%; color: #fff">
-				<div v-if="inPlayer && mouseIn">
-					<template v-if="loading"></template>
-					<template v-else-if="status === 'running' || status === 'ended'"><i class="pi pi-plus" /></template>
-					<template v-else><i class="pi pi-play" /></template>
-				</div>
-				<template v-if="loading"><i class="pi pi-spin pi-spinner"></i></template>
-			</div>
-		</Button>
+				<Button class="svg-wrapper"
+				text
+				:class="{ active: buttonActive }"
+				@click="handleClick(tally)"
+			>
+				<MediaTimerTally v-bind="{ tally, hasRun, status }" :condensed="inPlayer" />
+			</Button>
+		</div>
+		
+		</div>
 
 		<div class="other-buttons flex align-items-center gap-1">
 			<Button v-if="inPlayer" @click="showPhoneQR = true" icon="pi pi-mobile" severity="secondary" size="large" />
@@ -299,35 +255,48 @@ const qrUrl = computed(() => getQrUrl(remoteUrl.value))
 			<Button v-if="hasRun" @click="reset" icon="pi pi-stop" severity="secondary" size="large" label="Cancel" />
 		</div>
 
-		<div class="non-media-buttons" v-if="!inPlayer" style="order: 3">
+		<div class="non-media-buttons mt-6 w-full flex-col-center" style="order: 3; max-width: 25rem" v-if="!inPlayer">
+			<Button text label="Settings" :icon="`pi pi-angle-${showSettings ? 'up' : 'down'}`" iconPos="right" class="w-full mb-4" severity="secondary" @click="showSettings = !showSettings" />
 			<div
-				style="display: grid; grid-template-columns: 1fr auto; gap: 1em; align-items: center; min-width: 20rem;"
-				class="w-full mt-6"
+				class="settings w-full mb-4"
+				:class="{ expanded: showSettings }"
 			>
-				<label>Tap value</label>
-				<div>
-					<DurationInput v-model="timerState.config.tapValue_ms" @change="updateConfig" :steppers="false" :units="['m', 's']" />
-				</div>
+				<div 
+					style="display: grid; grid-template-columns: 1fr auto; gap: 1em; align-items: center; min-width: 20rem;"
+				>
+					<label>Addition timers</label>
+					<div>
+						<div class="flex-row-center gap-1" >
+							<Button severity="secondary" icon="pi pi-plus" @click="addTally" />
+							<Button severity="secondary" icon="pi pi-minus" v-if="timerState.tallies.length > 1" @click="removeTally" />
+						</div>
+					</div>
 
-				<label>Starting time</label>
-				<div>
-					<DurationInput v-model="timerState.config.startTime_ms" @change="updateConfig" :steppers="false" :units="['m', 's']" />
-				</div>
+					<label>Tap value</label>
+					<div>
+						<DurationInput v-model="timerState.config.tapValue_ms" @change="updateConfig" :steppers="false" :units="['m', 's']" />
+					</div>
 
-				<label>Max time</label>
-				<div>
-					<DurationInput v-model="timerState.config.maxTime_ms" @change="updateConfig" :steppers="false" :units="['m', 's']" />
-				</div>
+					<label>Starting time</label>
+					<div>
+						<DurationInput v-model="timerState.config.startTime_ms" @change="updateConfig" :steppers="false" :units="['m', 's']" />
+					</div>
+
+					<label>Max time</label>
+					<div>
+						<DurationInput v-model="timerState.config.maxTime_ms" @change="updateConfig" :steppers="false" :units="['m', 's']" />
+					</div>
 
 
-				<label>Keep screen on</label>
-				<div>
-					<ToggleSwitch
-						:modelValue="isWakeLockOn"
-						@update:modelValue="toggleWakeLock"
-					/>
+					<label>Keep screen on</label>
+					<div>
+						<ToggleSwitch
+							:modelValue="isWakeLockOn"
+							@update:modelValue="toggleWakeLock"
+						/>
+					</div>
 				</div>
-			</div>
+			</div>	
 		</div>
 	</div>
 
@@ -356,11 +325,7 @@ const qrUrl = computed(() => getQrUrl(remoteUrl.value))
 	align-items: center;
 
 	&.inPlayer {
-		flex-direction: row;
-
-		.svg-wrapper {
-			flex: 0 0 5rem;
-		}
+		flex-direction: row-reverse;
 
 		.other-buttons {
 			order: 0;
@@ -375,32 +340,24 @@ const qrUrl = computed(() => getQrUrl(remoteUrl.value))
 		}
 	}
 
-	.svg-wrapper {
-		order: 1;
-		margin: auto;
-		position: relative;
+	.tallies-wrapper {
 		display: flex;
-		place-items: center;
-		justify-content: center;
 		flex-wrap: wrap;
-		flex-direction: column-reverse;
-		user-select: none;
-		cursor: pointer;
-		transition: transform 300ms;
-
-		&.active {
-			transform: scale(1.1);
-		}
-
-		svg {
-			transition: 250ms;
-			width: 100%;
-			aspect-ratio: 1;
-		}
+		justify-content: center;
 	}
 
 	.other-buttons {
 		order: 2;
+	}
+
+	.settings {
+		max-height: 0;
+		overflow: hidden;
+		transition: 300ms;
+
+		&.expanded {
+			max-height: 100vh;
+		}
 	}
 }
 </style>

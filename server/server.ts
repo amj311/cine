@@ -35,6 +35,24 @@ const allowedOrigins = (process.env.CORS_ALLOWED_ORIGINS || '')
 	.map((origin) => origin.trim())
 	.filter(Boolean);
 
+const corsOptions: cors.CorsOptions = {
+	origin: (origin: string, callback: any) => {
+		// console.log(origin, allowedOrigins)
+		// Allow non-browser clients or same-origin requests (no Origin header)
+		if (!origin) {
+			return callback(null, true);
+		}
+
+		// If no allowlist is configured, reflect the request origin
+		if (allowedOrigins.length === 0) {
+			return callback(null, true);
+		}
+
+		return callback(null, allowedOrigins.some(o => origin.includes(o)));
+	},
+	credentials: true,
+};
+
 // Safe response helper to prevent double responses
 function safeRes(res: Response) {
 	return res.headersSent ? undefined : res;
@@ -56,23 +74,7 @@ const safeResponse = {
 	}
 };
 
-app.use(cors({
-	origin: (origin, callback) => {
-		// console.log(origin, allowedOrigins)
-		// Allow non-browser clients or same-origin requests (no Origin header)
-		if (!origin) {
-			return callback(null, true);
-		}
-
-		// If no allowlist is configured, reflect the request origin
-		if (allowedOrigins.length === 0) {
-			return callback(null, true);
-		}
-
-		callback(null, Boolean(origin && allowedOrigins.includes(origin)));
-	},
-	credentials: true,
-}));
+app.use(cors(corsOptions));
 app.use(json());
 app.use(urlencoded({ extended: false }));
 app.use(cookieParser(process.env.COOKIE_SECRET));

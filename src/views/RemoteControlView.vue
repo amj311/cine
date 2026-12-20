@@ -14,10 +14,12 @@ const toast = useToast();
 </script>
 
 <template>
-	<div class="flex flex-column align-items-center justify-content-center gap-5">
-		<div class="flex flex-column gap-2" style="width: 100%; max-width: 25rem;">
-			<MediaTimer />
-		</div>
+	<div class="flex flex-column align-items-center justify-content-center gap-5 w-full h-full">
+		<Scroll class="w-full">
+			<div class="flex flex-column gap-2" style="width: 100vw;">
+				<MediaTimer />
+			</div>
+		</Scroll>
 	</div>
 </template>
 

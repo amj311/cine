@@ -6,11 +6,10 @@ import { useApiStore } from './api.store';
 // const DEFAULT_BG = '/assets/bg.jpg';
 
 export const useBackgroundStore = defineStore('Background', () => {
-	const backgroundUrl = ref<null | string>(null);
 	const posterUrl = ref<string | null>(null);
 	const posterShape = ref<string>('wide');
 
-	function setPosterUrl(url: string, options = { shape: 'wide' }) {
+	function setPoster(url: string, options = { shape: 'wide' }) {
 		if (!url) {
 			posterUrl.value = null;
 			return;
@@ -20,19 +19,11 @@ export const useBackgroundStore = defineStore('Background', () => {
 	}
 
 	return {
-		backgroundUrl,
-		setBackgroundUrl(url: string) {
-			backgroundUrl.value = useApiStore().resolve(url) || null;
-		},
-		clearBackgroundUrl() {
-			backgroundUrl.value = null;
-		},
-
 		posterUrl,
 		posterShape,
-		setPosterUrl,
-		clearPosterUrl() {
-			setPosterUrl('');
+		setPoster,
+		clearPoster() {
+			setPoster('');
 		}
 	}
 })

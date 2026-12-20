@@ -33,12 +33,13 @@ const metadata = ref<any>(null);
 const isLoadingMetadata = ref(false);
 
 async function loadMetadata() {
+	backgroundStore.clearPoster();
+
 	try {
 		isLoadingMetadata.value = true;
 		metadata.value = await MetadataService.getMetadata(props.libraryItem, true);
 		if (metadata.value) {
-			backgroundStore.setBackgroundUrl(metadata.value.background);
-			backgroundStore.setPosterUrl(metadata.value.background);
+			backgroundStore.setPoster(metadata.value.background);
 		}
 	} catch (error) {
 		console.error('Error loading metadata', error);
@@ -48,12 +49,12 @@ async function loadMetadata() {
 }
 
 
-onBeforeMount(async () => {
-	loadMetadata();
-});
+// onBeforeMount(async () => {
+// 	loadMetadata();
+// });
+watch(() => props.libraryItem.relativePath, loadMetadata, { immediate: true })
 onBeforeUnmount(() => {
-	backgroundStore.clearBackgroundUrl();
-	backgroundStore.clearPosterUrl();
+	backgroundStore.clearPoster();
 });
 
 

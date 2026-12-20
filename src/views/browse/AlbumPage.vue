@@ -14,13 +14,11 @@ const backgroundStore = useBackgroundStore();
 
 
 onBeforeMount(() => {
-	backgroundStore.setBackgroundUrl(props.libraryItem.cover_thumb);
-	backgroundStore.setPosterUrl(props.libraryItem.cover_thumb, { shape: 'square' });
+	backgroundStore.setPoster(props.libraryItem.cover_thumb, { shape: 'square' });
 })
 
 onBeforeUnmount(() => {
-	backgroundStore.clearBackgroundUrl();
-	backgroundStore.clearPosterUrl();
+	backgroundStore.clearPoster();
 });
 
 function formatRuntime(seconds: number) {

@@ -3,13 +3,14 @@
 	lang="ts"
 >
 import { useBackgroundStore } from '@/stores/background.store';
+import { wait } from '@/utils/miscUtils';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 
 const backgroundStore = useBackgroundStore();
-const backgroundImage = computed(() => backgroundStore.backgroundUrl ? `url('${backgroundStore.backgroundUrl}')` : undefined);
+const currentPosterUrl = ref('');
 
 function getCanvasCtx() {
 	if (!canvasRef.value) {
@@ -22,62 +23,85 @@ watch(() => backgroundStore.posterUrl, async (newUrl) => {
 	if (!canvasRef.value) {
 		return;
 	}
-	// Clear existing canvas
-	clearPoster();
 
-	if (!newUrl) {
-		return;
-	}
-
-	drawPoster(newUrl).catch((err) => {
+	changePoster(newUrl).catch((err) => {
 		console.error('Error drawing poster:', err);
 	});
 });
 
-function clearPoster() {
-	const ctx = getCanvasCtx();
-	if (!canvasRef.value || !ctx) {
-		return;
-	}
-	if (ctx) {
-		ctx.clearRect(0, 0, canvasRef.value.width, canvasRef.value.height);
-		canvasRef.value.classList.remove('drawn');
-	}
+
+// do changes to canvas in timeout so they can be cancelled.
+// Removing an in-place photo always waits for the fade animation
+// Once fully faded the next photo is immediate so it can fade back in
+let canvasTimer = 0;
+let fadingPromise: Promise<void>;
+const hideBackground = ref(true);
+
+async function clearPoster() {
+	// ALWAYS clear with an animation
+	// Keep track of when fading is done
+	hideBackground.value = true;
+
+	clearTimeout(canvasTimer);
+	fadingPromise = new Promise((res) => {
+		canvasTimer = setTimeout(() => {
+			const ctx = getCanvasCtx();
+			if (!canvasRef.value || !ctx) {
+				return;
+			}
+			if (ctx) {
+				ctx.clearRect(0, 0, canvasRef.value.width, canvasRef.value.height);
+				canvasRef.value.classList.remove('drawn');
+			}
+			res();
+		}, 600);
+	});
 }
 
 /**
  * Draws an image, as a gradient applied to it, above another image.
- * @param {Image} baseImg - Image that is applied under the gradient
- * @param {Image} gradImg - Image to be applied as a gradient
  */
-async function drawPoster(url) {
+async function changePoster(url: string | null) {
 	const ctx = getCanvasCtx();
 	if (!canvasRef.value || !ctx) {
 		return;
 	}
-	const gradImg = await loadImage(url);
 
-	const STANDARD_WIDTH = 1280;
-	const adjustedImageHeight = Math.floor((gradImg.height / gradImg.width) * STANDARD_WIDTH);
-	const width = Math.floor(STANDARD_WIDTH);
-	const height = Math.floor(adjustedImageHeight);
+	// 1: initiate fade and schedule canvas clear
+	if (currentPosterUrl.value) {
+		clearPoster();
+		await fadingPromise;
+	}
+	
+	currentPosterUrl.value = url || '';
+	if (currentPosterUrl) {
+		const gradImg = await loadImage(url);
 
-	canvasRef.value.width = width;
-	canvasRef.value.height = height;
+		const STANDARD_WIDTH = 1280;
+		const adjustedImageHeight = Math.floor((gradImg.height / gradImg.width) * STANDARD_WIDTH);
+		const width = Math.floor(STANDARD_WIDTH);
+		const height = Math.floor(adjustedImageHeight);
 
-	ctx.drawImage(gradImg, 0, 0, width, height);
+		canvasRef.value.width = width;
+		canvasRef.value.height = height;
 
-	const shapeCoefficient = backgroundStore.posterShape === 'square' ? 0.5 : 0.8;
-	const yOffset = 0 - height * shapeCoefficient; // to lift gradient into area
-	const gradient = ctx.createRadialGradient(width, yOffset, width * .5, width, yOffset, width);
-	gradient.addColorStop(0, 'rgba(255, 255, 255, 0)');
-	gradient.addColorStop(.75, 'rgba(255, 255, 255, .75)');
-	gradient.addColorStop(1, 'rgba(255, 255, 255, 1)');
+		ctx.drawImage(gradImg, 0, 0, width, height);
 
-	ctx.fillStyle = gradient;
-	ctx.globalCompositeOperation = 'destination-out';
-	ctx.fillRect(0, 0, width, height);
-	canvasRef.value.classList.add('drawn');
+		const shapeCoefficient = backgroundStore.posterShape === 'square' ? 0.5 : 0.8;
+		const yOffset = 0 - height * shapeCoefficient; // to lift gradient into area
+		const gradient = ctx.createRadialGradient(width, yOffset, width * .5, width, yOffset, width);
+		gradient.addColorStop(0, 'rgba(255, 255, 255, 0)');
+		gradient.addColorStop(.75, 'rgba(255, 255, 255, .75)');
+		gradient.addColorStop(1, 'rgba(255, 255, 255, 1)');
+
+		ctx.fillStyle = gradient;
+		ctx.globalCompositeOperation = 'destination-out';
+		ctx.fillRect(0, 0, width, height);
+		canvasRef.value.classList.add('drawn');
+
+		// initiate return animation
+		hideBackground.value = false;
+	}
 };
 
 /**
@@ -95,16 +119,18 @@ async function drawPoster(url) {
 };
 
 const route = useRoute();
-const showCustomBackgrounds = computed(() => {
+const isOnBackgroundRoute = computed(() => {
 	return route?.name === 'browse' || route?.name === 'demo';
 });
+
+const backgroundImage = computed(() => currentPosterUrl.value ? `url('${currentPosterUrl.value}')` : undefined);
 
 </script>
 
 <template>
-	<div :style="{ backgroundImage: showCustomBackgrounds ? backgroundImage : undefined }" class="app-background"></div>
+	<div :style="{ backgroundImage: (isOnBackgroundRoute && !hideBackground) ? backgroundImage : undefined }" class="app-background"></div>
 	<div class="app-background-overlay"></div>
-	<canvas ref="canvasRef" id="app-background-canvas" :class="{ show: showCustomBackgrounds }"></canvas>
+	<canvas ref="canvasRef" id="app-background-poster" :class="{ show: isOnBackgroundRoute && !hideBackground }"></canvas>
 </template>
 
 <style lang="scss">
@@ -133,7 +159,7 @@ const showCustomBackgrounds = computed(() => {
 		z-index: -1;
 	}
 
-	#app-background-canvas {
+	#app-background-poster {
 		position: fixed;
 		top: 0;
 		right: 0;
