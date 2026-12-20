@@ -19,6 +19,7 @@ const defaultMaxValue = 0;
 // For now just storing timer state in memory
 const TimerState = {
 	running: false,
+	status: 'CLEAR',
 	config: {
 		maxTime_ms: defaultMaxValue,
 		startTime_ms: defaultStart,
@@ -27,8 +28,8 @@ const TimerState = {
 	tallies: [{
 		id: 'default',
 		name: '',
-		timeLeft_ms: 1,
-		totalTime_ms: 1,
+		timeLeft_ms: defaultStart,
+		totalTime_ms: defaultStart,
 	}]
 }
 

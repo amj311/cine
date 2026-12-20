@@ -233,20 +233,19 @@ const showSettings = ref(false);
 
 <template>
 	<div class="media-timer" ref="timerRef" :class="{ inPlayer, mouseIn }">
-		<div class="tallies-wrapper mb-4">
+		<div class="tallies-wrapper">
 			<div
 				v-for="tally in timerState.tallies"
-				:style="{ maxWidth: useScreenStore().isSkinnyScreen ? '40vw' : '' }"
+				:style="{ maxWidth: (useScreenStore().isSkinnyScreen && timerState.tallies.length > 1) ? '40vw' : '' }"
 			>
-				<Button class="svg-wrapper"
-				text
-				:class="{ active: buttonActive }"
-				@click="handleClick(tally)"
-			>
-				<MediaTimerTally v-bind="{ tally, hasRun, status }" :condensed="inPlayer" />
-			</Button>
-		</div>
-		
+				<Button class="tally-button"
+					text
+					:class="{ active: buttonActive }"
+					@click="handleClick(tally)"
+				>
+					<MediaTimerTally v-bind="{ tally, hasRun, status }" :condensed="inPlayer" />
+				</Button>
+			</div>
 		</div>
 
 		<div class="other-buttons flex align-items-center gap-1">
@@ -264,12 +263,20 @@ const showSettings = ref(false);
 				<div 
 					style="display: grid; grid-template-columns: 1fr auto; gap: 1em; align-items: center; min-width: 20rem;"
 				>
-					<label>Addition timers</label>
+					<label>Additional timers</label>
 					<div>
 						<div class="flex-row-center gap-1" >
 							<Button severity="secondary" icon="pi pi-plus" @click="addTally" />
 							<Button severity="secondary" icon="pi pi-minus" v-if="timerState.tallies.length > 1" @click="removeTally" />
 						</div>
+					</div>
+
+					<label>Keep screen on</label>
+					<div>
+						<ToggleSwitch
+							:modelValue="isWakeLockOn"
+							@update:modelValue="toggleWakeLock"
+						/>
 					</div>
 
 					<label>Tap value</label>
@@ -285,15 +292,6 @@ const showSettings = ref(false);
 					<label>Max time</label>
 					<div>
 						<DurationInput v-model="timerState.config.maxTime_ms" @change="updateConfig" :steppers="false" :units="['m', 's']" />
-					</div>
-
-
-					<label>Keep screen on</label>
-					<div>
-						<ToggleSwitch
-							:modelValue="isWakeLockOn"
-							@update:modelValue="toggleWakeLock"
-						/>
 					</div>
 				</div>
 			</div>	
@@ -338,12 +336,17 @@ const showSettings = ref(false);
 		&.mouseIn .other-buttons {
 			max-width: 100vw;
 		}
+
+		.tally-button {
+			max-width: 5rem;
+		}
 	}
 
 	.tallies-wrapper {
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: center;
+		align-items: center;
 	}
 
 	.other-buttons {
