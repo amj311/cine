@@ -225,7 +225,6 @@ function statusIn(...statuses: Array<string>) {
 		</div>
 
 		<div class="non-media-buttons mt-6 w-full flex-col-center" style="order: 3; max-width: 25rem" v-if="!inPlayer">
-			{{ timerState.status }}
 			<Button text label="Settings" :icon="`pi pi-angle-${showSettings ? 'up' : 'down'}`" iconPos="right" class="w-full mb-4" severity="secondary" @click="showSettings = !showSettings" />
 			<div
 				class="settings w-full mb-4"
