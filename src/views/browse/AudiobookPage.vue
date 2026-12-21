@@ -2,11 +2,10 @@
 	setup
 	lang="ts"
 >
-import { computed, nextTick, onBeforeMount, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeMount, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useBackgroundStore } from '@/stores/background.store';
 import { useApiStore } from '@/stores/api.store';
 import { useWatchProgressStore, type Bookmark, type WatchProgress } from '@/stores/watchProgress.store';
-import type SurpriseModal from '@/components/SurpriseModal.vue';
 import type LibraryItemActions from '@/components/LibraryItemActions.vue';
 import { v4 } from 'uuid';
 

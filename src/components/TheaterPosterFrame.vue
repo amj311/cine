@@ -1,80 +1,82 @@
 <script setup lang="ts">
-import { toRef } from 'vue';
+import { computed, toRef } from 'vue';
 import { useApiStore } from '@/stores/api.store';
 import { useQueryPathStore } from '@/stores/queryPath.store';
 import MetadataLoader from './MetadataLoader.vue';
 import LibraryItemCard from './LibraryItemCard.vue';
 import MediaCard from './MediaCard.vue';
+import { useSurprisesStore } from '@/stores/surprises.store.js';
 
 const props = defineProps<{
-	libraryItem: any;
+	libraryItem?: any;
+	surprises?: any[];
 }>();
 
-const libraryItem = toRef(props, 'libraryItem');
-
 function title(item: any): string {
-	if (item.surprise) return item.surprise.title || 'Surprise!';
+	if (props.surprises?.length) return 'Surprise!';
 	return item.name || item.title || '';
 }
 
 function subtitle(item: any): string {
-	if (item.surprise) return 'Coming soon';
+	if (props.surprises?.length) return 'Coming soon';
 	if (item.year) return item.year;
 	if (item.artist) return item.artist;
 	if (item.author) return item.author;
 	if (item.numSeasons) return `${item.numSeasons} Season${item.numSeasons === 1 ? '' : 's'}`;
 	return '';
 }
+
+function click() {
+	if (props.surprises?.length) {
+		useSurprisesStore().viewSurprises(props.surprises);
+	} else useQueryPathStore().goTo(props.libraryItem!.relativePath);
+}
 </script>
 
 <template>
-	<MetadataLoader v-model:media="libraryItem">
-		<template #default="{ metadata }">
-			<div
-				class="theater-frame"
-				role="button"
-				:tabindex="libraryItem.surprise ? undefined : 0"
-				:aria-label="title(libraryItem)"
-				@click="() => !libraryItem.surprise && useQueryPathStore().goTo(libraryItem.relativePath)"
-				@keydown.enter.prevent="() => !libraryItem.surprise && useQueryPathStore().goTo(libraryItem.relativePath)"
-				@keydown.space.prevent="() => !libraryItem.surprise && useQueryPathStore().goTo(libraryItem.relativePath)"
-			>
-				<div class="frame-border">
-					<!-- Corner bolts -->
-					<div class="bolt tl" />
-					<div class="bolt tr" />
-					<div class="bolt bl" />
-					<div class="bolt br" />
+	<div
+		class="theater-frame"
+		role="button"
+		:tabindex="0"
+		:aria-label="title(libraryItem)"
+		@click="click"
+		@keydown.enter.prevent="click"
+		@keydown.space.prevent="click"
+	>
+		<div class="frame-border">
+			<!-- Corner bolts -->
+			<div class="bolt tl" />
+			<div class="bolt tr" />
+			<div class="bolt bl" />
+			<div class="bolt br" />
 
-					<div class="frame-inner">
-						<!-- <img
-							v-if="posterUrl(libraryItem, metadata)"
-							:src="useApiStore().resolve(posterUrl(libraryItem, metadata)!)"
-							class="poster-img"
-							:alt="title(libraryItem)"
-						/>
-						<div v-else class="poster-fallback">
-							<span class="fallback-icon">🎞️</span>
-						</div> -->
+			<div class="frame-inner">
+				<MetadataLoader
+					v-if="libraryItem"
+					:media="libraryItem"
+				>
+					<template #default="{ metadata }">
 						<MediaCard
 							:imageUrl="libraryItem.poster || metadata?.poster_thumb"
 							:aspectRatio="'tall'"
-							:action="() => useQueryPathStore().goTo(libraryItem.relativePath)"
 							:surprise="libraryItem.surprise"
 						>
 							<template #fallbackIcon>🎞️</template>
 						</MediaCard>
-						<div class="backlight" />
-					</div>
+					</template>
+				</MetadataLoader>
+				<div v-else-if="surprises" class="absolute-center flex-center-all w-full">
+					<img src="@/assets/gift.png" style="width: 70%" />
 				</div>
-
-				<div class="title-strip">
-					<div class="title-text">{{ title(libraryItem) }}</div>
-					<div v-if="subtitle(libraryItem)" class="subtitle-text">{{ subtitle(libraryItem) }}</div>
-				</div>
+				<div class="backlight" />
 			</div>
-		</template>
-	</MetadataLoader>
+		</div>
+
+		<div class="title-strip">
+			<div class="title-text">{{ title(libraryItem) }}</div>
+			<div v-if="subtitle(libraryItem)" class="subtitle-text">{{ subtitle(libraryItem) }}</div>
+		</div>
+	</div>
 </template>
 
 <style scoped lang="scss">

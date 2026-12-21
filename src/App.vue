@@ -20,6 +20,7 @@ import { AuthService } from './services/AuthService';
 import Logo from './components/Logo.vue';
 import { useProfileStore } from './stores/profile.store';
 import DemoView from './views/DemoView.vue';
+import SurprisesOverlay from './components/SurprisesOverlay.vue';
 
 const apiStore = useApiStore();
 
@@ -155,6 +156,7 @@ const showNavbar = computed(() => {
 			</div>
 		</template>
 	</Toast>
+	<SurprisesOverlay />
 </template>
 
 <style>

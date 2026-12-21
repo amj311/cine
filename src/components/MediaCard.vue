@@ -8,6 +8,7 @@ import InputText from 'primevue/inputtext';
 import NavModal from './utils/NavModal.vue';
 import { useMediaStore } from '@/stores/media.store';
 import { wait } from '@/utils/miscUtils.js';
+import { useSurprisesStore } from '@/stores/surprises.store.js';
 const router = useRouter();
 
 const props = defineProps<{
@@ -56,7 +57,7 @@ const normalAction = computed(() => {
 })
 const onClick = computed(() => {
 	if (hideSurprise.value && !ignoreSurprise.value) {
-		return async () => await surpriseModal.value?.open();
+		return () => useSurprisesStore().viewSurprises([{ surprise: props.surprise }]);
 	}
 	return normalAction.value;
 });
@@ -177,7 +178,7 @@ function activate() {
 	</div>
 
 
-	<NavModal
+	<!-- <NavModal
 		ref="surpriseModal"
 		:closeable="false"
 		class="surprise-modal"
@@ -208,7 +209,7 @@ function activate() {
 				</div>
 			</template>
 		</div>
-	</NavModal>
+	</NavModal> -->
 </template>
 
 <style lang="scss">

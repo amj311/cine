@@ -96,7 +96,7 @@ const DigitItem = computed(() => defineComponent({
 	display: inline-flex;
 	justify-content: center;
 	align-items: center;
-	font-family: sans-serif;
+	font-family: monospace;
 }
 
 .digit-item-wrapper {

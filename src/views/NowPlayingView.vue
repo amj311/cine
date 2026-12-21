@@ -7,7 +7,7 @@ import Scroll from '@/components/Scroll.vue';
 import { useProfileStore } from '@/stores/profile.store';
 
 const titles = ref<any[]>([]);
-const surprise = ref<any>();
+const surprises = ref<any[]>();
 const date = ref('');
 const loading = ref(false);
 const notConfigured = ref(false);
@@ -22,7 +22,7 @@ async function loadTitles() {
 		}
 		const { data } = await useApiStore().api.get('/now-playing', { params: { profileId } });
 		titles.value = data.titles ?? [];
-		surprise.value = data.surprise;
+		surprises.value = data.surprises;
 		date.value = data.date ?? '';
 		notConfigured.value = titles.value.length === 0;
 	} catch (e) {
@@ -64,10 +64,10 @@ onBeforeMount(() => {
 					</div>
 
 					<div
-						v-if="surprise"
+						v-if="surprises?.length"
 						class="now-playing-card-wrapper"
 					>
-						<TheaterPosterFrame :libraryItem="surprise" />
+						<TheaterPosterFrame :surprises="surprises.map(s => s.surprise)" />
 					</div>
 				</div>
 			</div>

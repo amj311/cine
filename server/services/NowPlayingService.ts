@@ -32,7 +32,7 @@ export class NowPlayingService {
 		return { sources, date: dateString };
 	}
 
-	public static async getTodayTitles(config: NowPlayingConfig): Promise<{ titles: any[]; date: string, surprise?: any }> {
+	public static async getTodayTitles(config: NowPlayingConfig): Promise<{ titles: any[]; date: string, surprises?: Array<any> }> {
 		const { sources, date: dateString } = NowPlayingService.getTodaySources(config);
 
 		if (!sources.length) {
@@ -66,10 +66,7 @@ export class NowPlayingService {
 			allTitles.push(...shuffled.slice(0, source.count));
 		}
 
-		// include a random surprise if any as well
-		const surprise = surprises.length ? surprises.at(Math.floor(Math.random() * surprises.length)) : null;
-
-		return { titles: allTitles, date: dateString, surprise };
+		return { titles: allTitles, date: dateString, surprises };
 	}
 }
 

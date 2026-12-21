@@ -1,13 +1,11 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
-import { useFullscreenStore } from './fullscreenStore.store';
 import SpatialNavigation from 'spatial-navigation-js';
 
 type Direction = 'up' | 'down' | 'left' | 'right';
 
 export const focusAreaClass = 'tvNavigationFocusArea';
 export const noFocusClass = 'tvNavigationNoFocus';
-
 
 export const useScreenStore = defineStore('Screen', () => {
 	// load saved settings (read directly to avoid circular dependency with settings.store)
@@ -580,36 +578,36 @@ export const useScreenStore = defineStore('Screen', () => {
 		}
 
 		console.log("Engaging TV nav mode...")
-		// tvNavEnabled.value = true;
+		tvNavEnabled.value = true;
 
-		// // create click capture element
-		// clickCapture.id = 'tvClickCapture';
-		// clickCapture.style.position = 'fixed';
-		// clickCapture.style.top = '0';
-		// clickCapture.style.left = '0';
-		// clickCapture.style.width = '100%';
-		// clickCapture.style.height = '100%';
-		// clickCapture.style.zIndex = '9999';
-		// clickCapture.style.opacity = '0';
-		// clickCapture.style.cursor = 'none';
-		// clickCapture.addEventListener('click', captureClick);
-		// document.body.appendChild(clickCapture);
+		// create click capture element
+		clickCapture.id = 'tvClickCapture';
+		clickCapture.style.position = 'fixed';
+		clickCapture.style.top = '0';
+		clickCapture.style.left = '0';
+		clickCapture.style.width = '100%';
+		clickCapture.style.height = '100%';
+		clickCapture.style.zIndex = '9999';
+		clickCapture.style.opacity = '0';
+		clickCapture.style.cursor = 'none';
+		clickCapture.addEventListener('click', captureClick);
+		document.body.appendChild(clickCapture);
 
-		// window.addEventListener('mousemove', handleMouseMove);
-		// window.addEventListener('mouseout', handleMouseOut);
-		// window.addEventListener('keydown', handleKeyDown);
+		window.addEventListener('mousemove', handleMouseMove);
+		window.addEventListener('mouseout', handleMouseOut);
+		window.addEventListener('keydown', handleKeyDown);
 
 
-		// observer.observe(document.body, {
-		// 	childList: true,
-		// 	subtree: true,
-		// });
-		// gatherFocusTargets();
-		// findFocus();
+		observer.observe(document.body, {
+			childList: true,
+			subtree: true,
+		});
+		gatherFocusTargets();
+		findFocus();
 
 		// NEW use js-spatial-navigation
 		// Initialize
-		SpatialNavigation.init();
+		// SpatialNavigation.init();
 	
 		const focusElements = ['[href]', 'button', 'input', 'select', 'textarea', '[tabindex]', '.clickable', 'details', 'summary', '#overlay_menu_list li'];
 		const selector = focusElements.map(el => el + ':not([disabled]:not([disabled="false"])):not(.p-disabled):not([tabindex="-1"]):not(#overlay_menu_list):not(.p-hidden-accessible):not(p-hidden-focusable)').join(', ');

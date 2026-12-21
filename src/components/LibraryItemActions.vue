@@ -3,13 +3,13 @@
 	lang="ts"
 >
 import { computed, ref } from 'vue';
-import type SurpriseModal from '@/components/SurpriseModal.vue';
 import { useToast } from 'primevue/usetoast';
 import { useApiStore } from '@/stores/api.store';
 import { encodeMediaPath } from '@/utils/miscUtils';
 import { useRouter } from 'vue-router';
 import { useWatchProgressStore } from '@/stores/watchProgress.store';
 import { useUserStore } from '@/stores/user.store';
+import SurpriseSettingsModal from '@/components/SurpriseSettingsModal.vue';
 
 const toast = useToast();
 const router = useRouter();
@@ -38,7 +38,7 @@ const contentObject = computed(() => {
 	}
 })
 
-const surpriseModal = ref<InstanceType<typeof SurpriseModal>>();
+const surpriseSettingsModal = ref<InstanceType<typeof SurpriseSettingsModal>>();
 
 function doReload() {
 	if (reload) {
@@ -53,7 +53,7 @@ const menuItems = computed(() => [
 		label: 'Surprise',
 		icon: 'pi pi-gift',
 		command: () => {
-			surpriseModal.value?.open();
+			surpriseSettingsModal.value?.open();
 		},
 	},
 	canRefresh.value && {
@@ -131,7 +131,7 @@ defineExpose({
 			<i v-else-if="item.matIcon" class="material-symbols-outlined">{{ item.matIcon }}</i>
 		</template>
 	</DropdownMenu>
-	<SurpriseModal ref="surpriseModal" :libraryItem="libraryItem" />
+	<SurpriseSettingsModal ref="surpriseSettingsModal" :libraryItem="libraryItem" />
 </template>
 
 <style
