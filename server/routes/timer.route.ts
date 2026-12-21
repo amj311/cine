@@ -41,15 +41,12 @@ function startInterval() {
 		clearInterval(tickerInterval);
 	}
 	tickerInterval = setInterval(() => {
-		console.log("TICK")
 		// decrease time
 		for (const tally of TimerState.tallies) {
 			tally.timeLeft_ms = Math.max(0, tally.timeLeft_ms - tickInterval_ms);
-			console.log(tally.id, tally.timeLeft_ms);
 		}
 		// pause if ANY tally hits zero
 		if (TimerState.tallies.some(t => t.timeLeft_ms <= 0)) {
-			console.log("TIME RAN OUT!")
 			clearInterval(tickerInterval);
 			tickerInterval = 0;
 			TimerState.running = false;
