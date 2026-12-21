@@ -25,6 +25,7 @@ const timerState = ref({
 		startTime_ms: 1,
 		tapValue_ms: 0,
 	},
+	status: 'CLEAR',
 	tallies: [{
 		id: 'default',
 		name: '',
@@ -33,37 +34,43 @@ const timerState = ref({
 	}]
 });
 
+const pausedByTimer = ref(false);
+
 async function fetchTimerState() {
 	const { data } = await useApiStore().api.get('/timer');
 	timerState.value = data.data;
 
-	if (timerState.value.tallies.some(t => t.timeLeft_ms <= 0)) {
-		// paused by time, NOT media
-		pausedByMedia.value = false;
+	if (timerState.value.status === 'TIME_RAN_OUT') {
+		pausedByTimer.value = true;
 		await mediaEl?.pause();
-	} else if (!pausedByMedia.value) {
+	} else if (pausedByTimer.value) {
+		pausedByTimer.value = false;
 		mediaEl?.play();
 	}
 }
 
-const pausedByMedia = ref(false);
-async function pause() {
+async function pauseTimer() {
 	const { data } = await useApiStore().api.put('/timer/pause');
 	timerState.value = data.data;
 }
 
-async function pauseTimerOnly() {
-	pausedByMedia.value = false;
-	await pause();
+async function sendMediaStopped() {
+	const { data } = await useApiStore().api.put('/timer/media/stopped');
+	timerState.value = data.data;
 }
 
+async function sendMediaStarted() {
+	const { data } = await useApiStore().api.put('/timer/media/started');
+	timerState.value = data.data;
+}
+
+
 /** 1 Second Total time is used to indicate the timer in a neutral state */
-const hasRun = computed(() => timerState.value.tallies.some(t => t.totalTime_ms !== 1));
+const hasRun = computed(() => timerState.value.status !== 'CLEAR');
 
 async function start() {
 	const { data } = await useApiStore().api.put('/timer/start', { timeLeft_ms: timerState.value.config.startTime_ms });
 	timerState.value = data.data;
-	mediaEl?.play();
 }
 async function reset() {
 	const { data } = await useApiStore().api.put('/timer/reset');
@@ -73,12 +80,6 @@ async function reset() {
 async function updateConfig() {
 	const { data } = await useApiStore().api.put('/timer/config', timerState.value.config);
 	timerState.value = data.data;
-}
-
-async function unpause(timeLeft_ms?: number) {
-	const { data } = await useApiStore().api.put('/timer/start', { timeLeft_ms });
-	timerState.value = data.data;
-	mediaEl?.play();
 }
 
 async function addTime(id?: string) {
@@ -112,17 +113,13 @@ const mouseIn = ref(false);
 
 onMounted(async () => {
 	mediaEl?.addEventListener('pause', () => {
-		pausedByMedia.value = true;
-		pause();
+		sendMediaStopped();
 	});
 	mediaEl?.addEventListener('play', () => {
-		if (pausedByMedia.value) {
-			unpause();
-		}
+		sendMediaStarted();
 	});
 	mediaEl?.addEventListener('ended', () => {
-		pausedByMedia.value = true;
-		pause();
+		sendMediaStopped();
 	});
 
 	timerRef.value?.addEventListener('mouseenter', () => nextTick(() => mouseIn.value = true));
@@ -175,21 +172,6 @@ async function toggleWakeLock() {
 const buttonActive = ref(false);
 
 
-const status = computed(() => {
-	if (!hasRun.value) {	
-		return 'unstarted';
-	}
-	if (!timerState.value.running && timerState.value.tallies.some(t => t.timeLeft_ms)) {
-		return 'paused';
-	}
-	if (!timerState.value.tallies.some(t => t.timeLeft_ms)) {
-		return 'ended';
-	}
-	else {
-		return 'running';
-	}
-});
-
 async function handleClick(tally?: { id: string }) {
 	if (inPlayer && !mouseIn.value) {
 		return;
@@ -200,26 +182,8 @@ async function handleClick(tally?: { id: string }) {
 		buttonActive.value = false;
 	}, 150);
 
-	switch (status.value) {
-		case 'paused':
-			await unpause();
-			break;
-
-		case 'unstarted':
-			await start();
-			break;
-
-		case 'ended':
-		case 'running':
-			await addTime(tally?.id);
-			break;
-	
-		default:
-			break;
-	}
+	await addTime(tally?.id);
 }
-
-const strokeWidth = computed(() => inPlayer ? 25 : 10);
 
 
 const showPhoneQR = ref(false);
@@ -228,6 +192,10 @@ const qrUrl = computed(() => getQrUrl(remoteUrl.value))
 
 
 const showSettings = ref(false);
+
+function statusIn(...statuses: Array<string>) {
+	return statuses.includes(timerState.value.status);
+}
 
 </script>
 
@@ -243,18 +211,21 @@ const showSettings = ref(false);
 					:class="{ active: buttonActive }"
 					@click="handleClick(tally)"
 				>
-					<MediaTimerTally v-bind="{ tally, hasRun, status }" :condensed="inPlayer" />
+					<MediaTimerTally v-bind="{ tally, status: timerState.status, condensed: inPlayer }" />
 				</Button>
 			</div>
 		</div>
 
 		<div class="other-buttons flex align-items-center gap-1">
 			<Button v-if="inPlayer" @click="showPhoneQR = true" icon="pi pi-mobile" severity="secondary" size="large" />
-			<Button v-if="hasRun && timerState.running" @click="pauseTimerOnly" icon="pi pi-pause" severity="secondary" size="large" label="Pause Timer" />
-			<Button v-if="hasRun" @click="reset" icon="pi pi-stop" severity="secondary" size="large" label="Cancel" />
+			<Button v-if="statusIn('CLEAR')" @click="start" icon="pi pi-play" severity="secondary" size="large" label="Start" />
+			<Button v-if="statusIn('TIMER_PAUSED')" @click="start" icon="pi pi-play" severity="secondary" size="large" label="Continue" />
+			<Button v-if="!statusIn('CLEAR') && !statusIn('TIMER_PAUSED')" @click="pauseTimer" icon="pi pi-pause" severity="secondary" size="large" label="Pause" />
+			<Button v-if="!statusIn('CLEAR')" @click="reset" icon="pi pi-stop" severity="secondary" size="large" label="Reset" />
 		</div>
 
 		<div class="non-media-buttons mt-6 w-full flex-col-center" style="order: 3; max-width: 25rem" v-if="!inPlayer">
+			{{ timerState.status }}
 			<Button text label="Settings" :icon="`pi pi-angle-${showSettings ? 'up' : 'down'}`" iconPos="right" class="w-full mb-4" severity="secondary" @click="showSettings = !showSettings" />
 			<div
 				class="settings w-full mb-4"

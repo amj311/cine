@@ -41,21 +41,26 @@ function startInterval() {
 		clearInterval(tickerInterval);
 	}
 	tickerInterval = setInterval(() => {
+		console.log("TICK")
 		// decrease time
 		for (const tally of TimerState.tallies) {
 			tally.timeLeft_ms = Math.max(0, tally.timeLeft_ms - tickInterval_ms);
+			console.log(tally.id, tally.timeLeft_ms);
 		}
 		// pause if ANY tally hits zero
-		if (!TimerState.running || TimerState.tallies.some(t => t.timeLeft_ms <= 0)) {
+		if (TimerState.tallies.some(t => t.timeLeft_ms <= 0)) {
+			console.log("TIME RAN OUT!")
 			clearInterval(tickerInterval);
 			tickerInterval = 0;
 			TimerState.running = false;
+			TimerState.status = 'TIME_RAN_OUT';
 		}
 	}, tickInterval_ms)
 }
 
 function runTimer() {
 	TimerState.running = true;
+	TimerState.status = "RUNNING";
 	startInterval();
 }
 
@@ -81,7 +86,11 @@ route.put('/add/:timerId', (req, res) => {
 	if (tally.timeLeft_ms > tally.totalTime_ms) {
 		tally.totalTime_ms = tally.timeLeft_ms;
 	}
-	runTimer();
+
+	// Continue time again if it was stopped by time running out, not a pause
+	if (TimerState.status === 'TIME_RAN_OUT' && !TimerState.tallies.some(t => t.timeLeft_ms <= 0)) {
+		runTimer();
+	}
 
 	res.send({
 		success: true,
@@ -90,13 +99,6 @@ route.put('/add/:timerId', (req, res) => {
 })
 
 route.put('/start', (req, res) => {
-	// Set all tallies
-	if (req.body.timeLeft_ms) {
-		for (const tally of TimerState.tallies) {
-			tally.totalTime_ms = req.body.timeLeft_ms;
-			tally.timeLeft_ms = req.body.timeLeft_ms;
-		}
-	}
 	runTimer();
 
 	res.send({
@@ -107,17 +109,16 @@ route.put('/start', (req, res) => {
 
 route.put('/reset', (req, res) => {
 	TimerState.running = false;
+	TimerState.status = 'CLEAR';
 
 	// set all tallies to 1/1 indicating a null state
 	// hackish way to set the UI to a full circle
 	for (const tally of TimerState.tallies) {
-		tally.timeLeft_ms = 1;
-		tally.totalTime_ms = 1;
+		tally.timeLeft_ms = TimerState.config.startTime_ms;
+		tally.totalTime_ms = TimerState.config.startTime_ms;
 	}
 	
-	if (tickerInterval) {
-		clearInterval(tickerInterval);
-	}
+	clearInterval(tickerInterval);
 
 	res.send({
 		success: true,
@@ -127,6 +128,41 @@ route.put('/reset', (req, res) => {
 
 route.put('/pause', (req, res) => {
 	TimerState.running = false;
+	TimerState.status = "TIMER_PAUSED";
+	clearInterval(tickerInterval);
+
+	res.send({
+		success: true,
+		data: TimerState,
+	})
+})
+
+/**
+ * Indicates the media has either paused or ended so the timer should not run until media picks up again
+ */
+route.put('/media/stopped', (req, res) => {
+	TimerState.running = false;
+
+	if (TimerState.status === 'RUNNING') {
+		TimerState.status = "MEDIA_PAUSED";
+		clearInterval(tickerInterval);
+	}
+
+	res.send({
+		success: true,
+		data: TimerState,
+	})
+})
+
+/**
+ * Indicates the media has started so the timer should run IF it was waiting for stopped media
+ */
+route.put('/media/started', (req, res) => {
+	TimerState.running = false;
+
+	if (TimerState.status === 'MEDIA_PAUSED') {
+		runTimer();
+	}
 
 	res.send({
 		success: true,

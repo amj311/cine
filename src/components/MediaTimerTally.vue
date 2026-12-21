@@ -9,22 +9,18 @@ import { msToTimestamp } from '@/utils/miscUtils';
 import ToggleSwitch from '@/components/utils/ToggleSwitch.vue';
 import { getQrUrl } from '@/utils/qr';
 
-const { tally, hasRun, loading, condensed } = defineProps<{
+const { tally, loading, condensed } = defineProps<{
 	loading?: boolean,
 	tally: {
 		timeLeft_ms: number;
 		totalTime_ms: number,
 	},
-	hasRun: boolean,
 	condensed: boolean,
 	status: string,
 }>();
 
 
 function timerColor() {
-	if (!hasRun) {
-		return '#ffffff';
-	}
 	return tally.timeLeft_ms < (tally.totalTime_ms/4) ? 'red' : '#ffffff'
 };
 function remainingRatio(tally) {
@@ -75,11 +71,11 @@ const qrUrl = computed(() => getQrUrl(remoteUrl.value))
 				fill="var(--color-heading)"
 			>
 				<template v-if="loading"></template>
-				<template v-else-if="status === 'unstarted'">Start</template>
-				<template v-else-if="status === 'paused'">Continue</template>
-				<template v-else-if="status === 'ended'">+ Add Time</template>
+				<!-- <template v-else-if="status === 'unstarted'">Start</template>
+				<template v-else-if="status === 'paused'">Continue</template> -->
+				<template v-else-if="tally.timeLeft_ms <= 0">+ Add Time</template>
 			</text>
-			<g v-if="!condensed && status === 'running'">
+			<g v-if="!condensed && tally.timeLeft_ms > 0">
 				<text
 					x="50%"
 					y="50%"
@@ -105,11 +101,11 @@ const qrUrl = computed(() => getQrUrl(remoteUrl.value))
 		<!-- Small svg icons for player -->
 		<!-- Can't display these icons in the svg -->
 		<div class="absolute top-50 left-50" style="translate: -50% -50%; color: #fff">
-			<div v-if="condensed">
+			<!-- <div v-if="condensed">
 				<template v-if="loading"></template>
 				<template v-else-if="status === 'running' || status === 'ended'"><i class="pi pi-plus" /></template>
 				<template v-else><i class="pi pi-play" /></template>
-			</div>
+			</div> -->
 			<template v-if="loading"><i class="pi pi-spin pi-spinner"></i></template>
 		</div>
 	</div>
