@@ -56,33 +56,12 @@ const normalAction = computed(() => {
 	return undefined;
 })
 const onClick = computed(() => {
-	if (hideSurprise.value && !ignoreSurprise.value) {
-		return () => useSurprisesStore().viewSurprises([{ surprise: props.surprise }]);
+	if (props.surprise) {
+		return () => useSurprisesStore().viewSurprises([props.surprise!]);
 	}
 	return normalAction.value;
 });
 
-const surpriseModal = ref<InstanceType<typeof NavModal>>();
-const revealedSurprise = ref(false);
-const hideSurprise = computed(() => props.surprise && !revealedSurprise.value);
-const ignoreSurprise = ref(false);
-const showPinInput = ref(false);
-const draftPin = ref('');
-function bypassSurprise() {
-	if (!props.surprise?.pin || draftPin.value === props.surprise?.pin) {
-		goToSurprise();
-	}
-}
-async function goToSurprise() {
-	ignoreSurprise.value = true;
-	await surpriseModal.value?.close();
-	if (typeof normalAction.value === 'function') {
-		normalAction.value();
-	}
-	ignoreSurprise.value = false;
-	draftPin.value = '';
-	showPinInput.value = false;
-}
 const canRevealSurprise = computed(() => {
 	if (!props.surprise || !props.surprise.until) return;
 	const revealDateStr = new Date(props.surprise.until).toISOString().slice(0, 10); // 2025-12-25
@@ -90,17 +69,6 @@ const canRevealSurprise = computed(() => {
 	return nowDateStr >= revealDateStr;
 })
 
-async function revealSurprise() {
-	if (!props.surprise) return;
-	revealedSurprise.value = true;
-	void useApiStore().api.post('/surprise', {
-		path: props.surprise.relativePath,
-		record: null
-	});
-	await wait(3000);
-	goToSurprise();
-}
- 
 const imageError = ref<any>(null);
 
 function activate() {
@@ -150,7 +118,7 @@ function activate() {
 			</div>
 
 			<div v-if="surprise" class="surprise-gift flex align-items-center h-full"
-				:class="{ 'stretch-bounce': canRevealSurprise && !revealedSurprise }"
+				:class="{ 'stretch-bounce': canRevealSurprise }"
 			>
 				<img src="@/assets/gift.png" />
 			</div>
@@ -159,8 +127,8 @@ function activate() {
 		</div>
 		<div v-if="title || subtitle" class="mt-1 p-1 flex align-items-center justify-content-between">
 			<div class="flex-grow-1 overflow-hidden">
-				<div v-if="title" class="title">{{ hideSurprise ? (surprise?.title || 'Surprise!') : title }}</div>
-				<div v-if="subtitle" class="subtitle text-capitalize" style="opacity: .7">{{ hideSurprise ? (canRevealSurprise ? 'Open now!' : 'Coming soon') : subtitle }}</div>
+				<div v-if="title" class="title">{{ props.surprise ? (surprise?.title || 'Surprise!') : title }}</div>
+				<div v-if="subtitle" class="subtitle text-capitalize" style="opacity: .7">{{ props.surprise ? (canRevealSurprise ? 'Open now!' : 'Coming soon') : subtitle }}</div>
 			</div>
 			<Button
 				v-if="infoAction"
@@ -176,40 +144,6 @@ function activate() {
 			/>
 		</div>
 	</div>
-
-
-	<!-- <NavModal
-		ref="surpriseModal"
-		:closeable="false"
-		class="surprise-modal"
-		:class="{ revealed: revealedSurprise }"
-	>
-		<Button v-if="!revealedSurprise" size="large" text severity="secondary" icon="pi pi-times" rounded @click="surpriseModal?.close" data-focus-priority="1" class="absolute top-0 right-0 m-3" />
-		<div class="flex flex-column align-items-center gap-4 pt-3">
-			<div class="gift-wrapper square w-full relative" style="max-height: calc(100vh - 25rem);">
-				<div
-					class="surprise-image flex-grow-1 w-full square"
-					:class="{ 'stretch-bounce': canRevealSurprise && !revealedSurprise }"
-					style="max-height: calc(100vh - 25rem);"
-					tabindex="0"
-					@click="showPinInput = true"
-				/>
-				<div class="absolute-center">
-					<InputText v-model="draftPin" v-if="showPinInput" @keydown.enter="bypassSurprise" placeholder="Enter PIN" @keyup.escape="showPinInput = false" />
-				</div>
-			</div>
-
-			<template v-if="!revealedSurprise">
-				<h2 class="">{{ surprise?.title || 'Surprise!' }}</h2>
-				
-				<Button v-if="canRevealSurprise" label="OPEN NOW!" data-focus-priority="2" severity="secondary" size="large" @click="revealSurprise" />
-				<div v-else class="flex-col-center gap-2">
-					<div>This media will open in...</div>
-					<div class="text-5xl"><Countdown :endMs="new Date(surprise!.until).getTime()" /></div>
-				</div>
-			</template>
-		</div>
-	</NavModal> -->
 </template>
 
 <style lang="scss">
@@ -345,80 +279,6 @@ function activate() {
 	text-overflow: ellipsis;
 	font-size: .85rem;
 }
-
-
-.p-dialog.surprise-modal {
-	.surprise-image {
-		background: url(@/assets/gift.png) center / contain no-repeat;
-		position: absolute;
-		top: 50%;
-		left: 50%;
-		translate: -50% -50%;
-	}
-
-	.p-dialog-content {
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		flex-grow: 1;
-	}
-
-	&.revealed {
-		transition: 3000ms;
-		width: 150vw !important;
-		height: 150vh !important;
-		max-height: 200vh !important;
-		background: #000;
-		border-radius: 0;
-		overflow: hidden;
-
-
-		.surprise-image {
-			animation: hide-gift 1000ms ease-in forwards;
-			animation-delay: 2000ms;
-		}
-	}
-}
-
-
-@keyframes hide-gift {
-	0% {
-		transform: translate(0, 0) scale(1);
-	}
-	
-
-	50% {
-		transform: translate(0, 0) scale(1.1);
-	}
-
-	100% {
-		transform: translate(0, -200vh) scale(1.1);
-	}
-}
-
-	// .info-button-wrapper {
-	// 	position: absolute;
-	// 	bottom: 8px;
-	// 	right: 8px;
-	// 	width: 2rem;
-	// 	height: 2rem;
-	// 	display: flex;
-	// 	align-items: center;
-	// 	justify-content: center;
-	// 	border-radius: 50%;
-	// 	background: rgba(0, 0, 0, 0.6);
-	// 	color: white;
-	// 	font-size: 0.9rem;
-	// 	cursor: pointer;
-	// 	transition: background 200ms ease-in-out;
-	// 	z-index: 2;
-
-	// 	&:hover,
-	// 	&[tv-focus] {
-	// 		background: rgba(0, 0, 0, 0.85);
-	// 	}
-	// }
-
 
 
 .stretch-bounce {

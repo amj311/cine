@@ -57,7 +57,7 @@ export const useQueryPathStore = defineStore('QueryPath', () => {
 
 
 		goTo(relativePath: string) {
-			router.push({ name: 'browse', query: { path: encodeMediaPath(relativePath) } })
+			router.push({ name: 'browse', query: { ...router.currentRoute.value?.query, path: encodeMediaPath(relativePath) } })
 		},
 
 		goToRoot() {

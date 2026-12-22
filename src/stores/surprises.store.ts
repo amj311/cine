@@ -2,7 +2,7 @@ import { ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { useApiStore } from './api.store';
 
-type Surprise = {
+export type Surprise = {
 	relativePath: string,
 	until: string,
 	pin?: string,
