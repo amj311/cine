@@ -67,6 +67,8 @@ function click() {
 				</MetadataLoader>
 				<div v-else-if="surprises" class="absolute-center flex-center-all w-full">
 					<img src="@/assets/gift.png" style="width: 70%" />
+					<img src="@/assets/gift.png" v-if="surprises.length > 1" class="absolute-center" style="width: 37%; translate: 70% 70%; filter: drop-shadow(0 0 5px #000c);" />
+					<img src="@/assets/gift.png" v-if="surprises.length > 2" class="absolute-center" style="width: 45%; translate: -35% 70%; filter: drop-shadow(0 0 5px #000c);" />
 				</div>
 				<div class="backlight" />
 			</div>
